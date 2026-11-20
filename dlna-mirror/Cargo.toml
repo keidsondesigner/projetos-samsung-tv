@@ -1,0 +1,31 @@
+[package]
+name = "dlna-mirror"
+version = "0.1.0"
+edition = "2024"
+description = "Espelhamento de tela do Windows para TV via DLNA (tiny-skia + OpenH264 + MPEG-TS)"
+
+[dependencies]
+anyhow = "1.0.104"
+clap = { version = "4.6.7", features = ["derive"] }
+ctrlc = "3.5.2"
+fontdue = "0.9"
+if-addrs = "0.15.0"
+openh264 = "0.9"
+roxmltree = "0.21.1"
+socket2 = { version = "0.6.5", features = ["all"] }
+softbuffer = "0.4"
+tiny-skia = "0.12"
+ureq = { version = "2", default-features = false }
+winit = "0.30"
+
+[target."cfg(windows)".dependencies]
+xcap = "0.9"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+
+# Dependências otimizadas mesmo em `cargo run` sem --release (OpenH264 e tiny-skia ficam lentos em debug)
+[profile.dev.package."*"]
+opt-level = 3
