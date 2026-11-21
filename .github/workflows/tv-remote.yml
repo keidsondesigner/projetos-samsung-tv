@@ -1,0 +1,34 @@
+name: Build tv-remote (Windows)
+
+on:
+  push:
+    paths:
+      - 'tv-remote-claude-code/**'
+      - '.github/workflows/tv-remote.yml'
+  pull_request:
+    paths:
+      - 'tv-remote-claude-code/**'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: tv-remote-claude-code
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: tv-remote-claude-code
+
+      - name: Build release
+        run: cargo build --release --locked
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tv-remote
+          path: tv-remote-claude-code/target/release/tv-remote.exe
