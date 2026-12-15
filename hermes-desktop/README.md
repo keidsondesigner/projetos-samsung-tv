@@ -41,3 +41,8 @@ Se o `hermes gateway` cair, o app reinicia sozinho (espera 3 s, depois 6 s, 12 s
 Zera a contagem quando o servidor fica no ar por 60 s. Depois de `max_restarts` falhas seguidas (padrão 5) ele
 para e avisa no log. **Parar** e **Reiniciar** cancelam qualquer reinício agendado. Configurável em
 `auto_restart`, `restart_delay_secs` e `max_restarts` no `config.json`.
+
+## Ícone
+Gerado por `python tools/make_icons.py [#COR]` a partir de `tools/logo-source.png`
+(quadrado de cantos arredondados, traço preto sobre a cor de fundo; padrão azul `#2F6BFF`).
+Precisa de Pillow (`pip install pillow`).
