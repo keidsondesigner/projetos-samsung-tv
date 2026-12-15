@@ -44,5 +44,5 @@ para e avisa no log. **Parar** e **Reiniciar** cancelam qualquer reinício agend
 
 ## Ícone
 Gerado por `python tools/make_icons.py [#COR]` a partir de `tools/logo-source.png`
-(quadrado de cantos arredondados, traço preto sobre a cor de fundo; padrão azul `#2F6BFF`).
+(quadrado de cantos arredondados, traço branco sobre a cor de fundo; padrão azul `#2F6BFF`).
 Precisa de Pillow (`pip install pillow`).

@@ -16,8 +16,8 @@ rgb = tuple(int(COLOR[i:i + 2], 16) for i in (1, 3, 5))
 src = Image.open(here / "logo-source.png").convert("L")      # preto = traço, branco = fundo
 w, h = src.size; s = min(w, h)
 src = src.crop(((w - s) // 2, (h - s) // 2, (w - s) // 2 + s, (h - s) // 2 + s))
-# duotone: preto fica preto, branco vira a cor de fundo
-duo = ImageOps.colorize(src, black=(8, 10, 14), white=rgb).convert("RGB")
+# duotone: o traço (preto) vira branco, o fundo (branco) vira a cor
+duo = ImageOps.colorize(src, black=(255, 255, 255), white=rgb).convert("RGB")
 
 def make(n):
     k = 4  # supersampling
