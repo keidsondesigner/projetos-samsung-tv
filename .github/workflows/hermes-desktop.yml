@@ -1,0 +1,37 @@
+name: Build hermes-desktop (Windows)
+
+on:
+  push:
+    paths:
+      - 'hermes-desktop/**'
+      - '.github/workflows/hermes-desktop.yml'
+  pull_request:
+    paths:
+      - 'hermes-desktop/**'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: hermes-desktop/src-tauri
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: hermes-desktop/src-tauri
+
+      - name: Testes
+        run: cargo test --locked
+
+      - name: Build release
+        run: cargo build --release --locked --features custom-protocol
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hermes-desktop
+          path: hermes-desktop/src-tauri/target/release/hermes-desktop.exe
