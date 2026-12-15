@@ -35,3 +35,9 @@ Na primeira execução é criado `%APPDATA%\br.keidson.hermes-launcher\config.js
 ## Observação sobre o WSL
 O WSL desliga a distro quando não há sessão aberta. O processo do servidor mantém a distro viva;
 se o servidor estiver parado, o `hermes webapp` pode cair junto.
+
+## Reinício automático do servidor
+Se o `hermes gateway` cair, o app reinicia sozinho (espera 3 s, depois 6 s, 12 s... até 60 s).
+Zera a contagem quando o servidor fica no ar por 60 s. Depois de `max_restarts` falhas seguidas (padrão 5) ele
+para e avisa no log. **Parar** e **Reiniciar** cancelam qualquer reinício agendado. Configurável em
+`auto_restart`, `restart_delay_secs` e `max_restarts` no `config.json`.

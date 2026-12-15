@@ -5,9 +5,9 @@ mod util;
 use serde::{Deserialize, Serialize};
 use std::io::Read;
 use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::webview::WebviewBuilder;
@@ -30,6 +30,12 @@ struct Config {
     auto_start_server: bool,
     auto_start_webapp: bool,
     webapp_delay_ms: u64,
+    /// Reinicia o servidor sozinho se ele cair (não reinicia quando você clica em Parar).
+    auto_restart: bool,
+    /// Espera inicial (s) antes de reiniciar; dobra a cada falha seguida (máx. 60 s).
+    restart_delay_secs: u64,
+    /// Falhas seguidas toleradas antes de desistir.
+    max_restarts: u32,
     open_at_login: bool,
     start_minimized: bool,
 }
@@ -43,6 +49,9 @@ impl Default for Config {
             auto_start_server: true,
             auto_start_webapp: true,
             webapp_delay_ms: 4000,
+            auto_restart: true,
+            restart_delay_secs: 3,
+            max_restarts: 5,
             open_at_login: true,
             start_minimized: false,
         }
@@ -72,6 +81,10 @@ struct Procs {
     server_pid: Mutex<Option<u32>>,
     webapp_pid: Mutex<Option<u32>>,
     webapp_gen: AtomicU64,
+    /// Sobe a cada Parar; um reinício agendado aborta se o número mudou.
+    server_gen: AtomicU64,
+    /// Falhas seguidas do servidor (zera quando ele roda estável por 60 s).
+    restarts: AtomicU32,
 }
 
 struct AppState {
@@ -175,16 +188,47 @@ fn start_server(app: &AppHandle) {
         });
     }
     let a = app.clone();
+    let gen = procs.server_gen.load(Ordering::SeqCst);
+    let started = Instant::now();
     std::thread::spawn(move || {
         let code = child.wait().ok().and_then(|s| s.code());
-        *procs.server_pid.lock().unwrap() = None;
+        // Se stop_server já tirou o pid, foi parada deliberada; senão o servidor caiu.
+        let deliberate = procs.server_pid.lock().unwrap().take().is_none();
         let _ = a.emit("log", format!("\n[servidor encerrado, código {code:?}]\n"));
-        let _ = a.emit("server-status", "stopped");
+        if deliberate || !cfg.auto_restart {
+            let _ = a.emit("server-status", "stopped");
+            return;
+        }
+        if started.elapsed() > Duration::from_secs(60) {
+            procs.restarts.store(0, Ordering::SeqCst);
+        }
+        let n = procs.restarts.fetch_add(1, Ordering::SeqCst);
+        if n >= cfg.max_restarts {
+            let _ = a.emit(
+                "log",
+                format!("[servidor] caiu {} vezes seguidas; desisti de reiniciar. Veja o log acima e clique em Iniciar.\n", n),
+            );
+            let _ = a.emit("server-status", "stopped");
+            return;
+        }
+        let wait = (cfg.restart_delay_secs.max(1) << n.min(6)).min(60);
+        let _ = a.emit(
+            "log",
+            format!("[servidor] reiniciando em {wait}s (tentativa {}/{})...\n", n + 1, cfg.max_restarts),
+        );
+        let _ = a.emit("server-status", "restarting");
+        std::thread::sleep(Duration::from_secs(wait));
+        if procs.server_gen.load(Ordering::SeqCst) != gen {
+            return; // você clicou em Parar/Reiniciar enquanto esperava
+        }
+        start_server(&a);
     });
 }
 
 fn stop_server(app: &AppHandle) {
     let st = app.state::<AppState>();
+    st.procs.server_gen.fetch_add(1, Ordering::SeqCst);
+    st.procs.restarts.store(0, Ordering::SeqCst);
     let pid = st.procs.server_pid.lock().unwrap().take();
     if let Some(pid) = pid {
         kill_tree(pid);

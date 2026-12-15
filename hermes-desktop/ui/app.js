@@ -21,7 +21,7 @@ function append(text) {
 const dot = (id, cls) => { $(id).className = 'dot ' + cls; };
 
 listen('log', (e) => append(e.payload));
-listen('server-status', (e) => dot('dot-server', e.payload === 'running' ? 'ok' : 'err'));
+listen('server-status', (e) => dot('dot-server', e.payload === 'running' ? 'ok' : e.payload === 'restarting' ? 'wait' : 'err'));
 listen('panel-status', (e) => {
   const s = e.payload;
   dot('dot-panel', s === 'ready' ? 'ok' : s === 'starting' ? 'wait' : 'err');
