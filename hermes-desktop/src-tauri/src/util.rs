@@ -1,5 +1,6 @@
 //! Funções puras (testáveis em qualquer SO): limpar ANSI, decodificar saída do wsl.exe
-//! e achar o link com ticket impresso por `hermes webapp`.
+//! e achar o endereço do painel impresso por `hermes webapp` (link com ticket ou, com login,
+//! o endereço da tela de login).
 
 /// Remove sequências de escape ANSI/OSC e normaliza `\r` solto.
 pub fn strip_ansi(s: &str) -> String {
@@ -121,6 +122,63 @@ pub fn extract_ticket_url(text: &str) -> Option<String> {
     None
 }
 
+/// Frase que o `hermes webapp` imprime quando o Webapp está atrás do login (host além do
+/// 127.0.0.1, como `0.0.0.0` para o celular pelo Tailscale): não existe link de uso único.
+const SIGN_IN_PHRASE: &str = "sign in with your dashboard account";
+
+/// Troca o host de um `http(s)://HOST:PORTA/...` por `127.0.0.1` quando ele não é local.
+/// O Windows alcança o WSL por `localhost` (encaminhamento do WSL2); `0.0.0.0` não é um
+/// destino e o IP do Tailscale do WSL não existe no Windows.
+pub fn to_loopback(url: &str) -> String {
+    let Some(scheme_end) = url.find("://") else {
+        return url.to_string();
+    };
+    let after = &url[scheme_end + 3..];
+    let auth_end = after.find(['/', '?', '#']).unwrap_or(after.len());
+    let authority = &after[..auth_end];
+    let (host, port) = if let Some(rest) = authority.strip_prefix('[') {
+        match rest.find(']') {
+            Some(i) => (&authority[..i + 2], &rest[i + 1..]),
+            None => (authority, ""),
+        }
+    } else {
+        match authority.rfind(':') {
+            Some(i) => (&authority[..i], &authority[i..]),
+            None => (authority, ""),
+        }
+    };
+    if matches!(host, "127.0.0.1" | "localhost" | "[::1]") {
+        return url.to_string();
+    }
+    format!("{}127.0.0.1{}{}", &url[..scheme_end + 3], port, &after[auth_end..])
+}
+
+/// Webapp com login: devolve o endereço do painel (o impresso pelo `hermes webapp --no-open`,
+/// ou `fallback` quando ele só diz que abriu o navegador). `None` se a saída não fala em login.
+pub fn extract_sign_in_url(text: &str, fallback: &str) -> Option<String> {
+    let mut asked = false;
+    for line in text.lines() {
+        let lower = line.to_lowercase();
+        let Some(at) = lower.find(SIGN_IN_PHRASE) else {
+            continue;
+        };
+        asked = true;
+        let tail = &line[at + SIGN_IN_PHRASE.len()..];
+        let Some(idx) = tail.find("http://").or_else(|| tail.find("https://")) else {
+            continue;
+        };
+        let token = tail[idx..]
+            .split_whitespace()
+            .next()
+            .unwrap_or("")
+            .trim_end_matches(['.', ',', ';', ')']);
+        if url_safe(token) {
+            return Some(to_loopback(token));
+        }
+    }
+    asked.then(|| to_loopback(fallback))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -148,6 +206,49 @@ mod tests {
             extract_ticket_url(t).unwrap(),
             "http://127.0.0.1:9120/webapp/launch#ticket=HsQPas6jzr78zY5fhUJ39hfPee9YzJoHSMb2xc8ZRxI"
         );
+    }
+
+    #[test]
+    fn sign_in_with_address() {
+        let t = "Plain HTTP on http://100.73.177.125:9120 turns off the microphone.\n\
+                 Open the Webapp and sign in with your dashboard account: http://127.0.0.1:9120/\n";
+        assert_eq!(
+            extract_sign_in_url(t, "http://127.0.0.1:9999/").unwrap(),
+            "http://127.0.0.1:9120/"
+        );
+        assert!(extract_ticket_url(t).is_none());
+    }
+
+    #[test]
+    fn sign_in_address_goes_to_loopback() {
+        let t = "Open the Webapp and sign in with your dashboard account: http://0.0.0.0:9120/webapp.\n";
+        assert_eq!(extract_sign_in_url(t, "x").unwrap(), "http://127.0.0.1:9120/webapp");
+    }
+
+    #[test]
+    fn sign_in_without_address_uses_fallback() {
+        let t = "\u{2713} Hermes Webapp renderer is up to date\n\
+                 Opened the Webapp in your browser. Sign in with your dashboard account.\n";
+        assert_eq!(
+            extract_sign_in_url(t, "http://127.0.0.1:9120/").unwrap(),
+            "http://127.0.0.1:9120/"
+        );
+    }
+
+    #[test]
+    fn ticket_output_is_not_sign_in() {
+        let t = "Open this link in your browser within 60 seconds. It works once and signs the browser in as you, so keep it private:\n  http://127.0.0.1:9120/webapp/launch#ticket=abc\n";
+        assert!(extract_sign_in_url(t, "http://127.0.0.1:9120/").is_none());
+        assert!(extract_ticket_url(t).is_some());
+    }
+
+    #[test]
+    fn loopback_rewrite() {
+        assert_eq!(to_loopback("http://127.0.0.1:9120/"), "http://127.0.0.1:9120/");
+        assert_eq!(to_loopback("http://localhost:9120"), "http://localhost:9120");
+        assert_eq!(to_loopback("http://100.73.177.125:9120/a?b#c"), "http://127.0.0.1:9120/a?b#c");
+        assert_eq!(to_loopback("http://[::]:9120/"), "http://127.0.0.1:9120/");
+        assert_eq!(to_loopback("https://hermes.example.com/"), "https://127.0.0.1/");
     }
 
     #[test]

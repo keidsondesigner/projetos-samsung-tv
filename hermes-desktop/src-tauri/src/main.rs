@@ -27,6 +27,8 @@ struct Config {
     distro: String,
     server_command: String,
     webapp_command: String,
+    /// Endereço do painel quando o Webapp pede login e o comando não imprime o endereço.
+    webapp_url: String,
     auto_start_server: bool,
     auto_start_webapp: bool,
     webapp_delay_ms: u64,
@@ -45,7 +47,8 @@ impl Default for Config {
         Self {
             distro: "Debian".into(),
             server_command: "hermes gateway".into(),
-            webapp_command: "hermes webapp".into(),
+            webapp_command: "hermes webapp --no-open".into(),
+            webapp_url: "http://127.0.0.1:9120/".into(),
             auto_start_server: true,
             auto_start_webapp: true,
             webapp_delay_ms: 4000,
@@ -65,7 +68,17 @@ fn load_config(app: &AppHandle) -> Config {
     };
     let file = dir.join("config.json");
     if let Ok(txt) = std::fs::read_to_string(&file) {
-        if let Ok(c) = serde_json::from_str::<Config>(&txt) {
+        if let Ok(mut c) = serde_json::from_str::<Config>(&txt) {
+            // `--no-open`: o WSL não tem navegador; sem ele o comando tenta abrir um (erro do gio)
+            // e, com login, nem imprime o endereço.
+            if c.webapp_command.trim() == "hermes webapp" {
+                c.webapp_command = "hermes webapp --no-open".into();
+            }
+            // Regrava quando a versão nova acrescenta campos (webapp_url) ou ajusta o comando.
+            let new_txt = serde_json::to_string_pretty(&c).unwrap_or_default();
+            if !new_txt.is_empty() && new_txt != txt {
+                let _ = std::fs::write(&file, new_txt);
+            }
             return c;
         }
     }
@@ -236,7 +249,8 @@ fn stop_server(app: &AppHandle) {
     }
 }
 
-/// Roda `hermes webapp`, espera o link com ticket e carrega no painel.
+/// Roda `hermes webapp` e carrega o painel: o link com ticket (Webapp só no 127.0.0.1) ou,
+/// quando o Webapp pede login (aberto para a rede, ex. `0.0.0.0` para o celular), a tela de login.
 fn start_webapp(app: &AppHandle) {
     let st = app.state::<AppState>();
     let procs = st.procs.clone();
@@ -283,8 +297,9 @@ fn start_webapp(app: &AppHandle) {
         }
     });
 
-    // Observa a saída até achar o link (estável por 2 leituras seguidas) ou estourar 90s.
+    // Observa a saída até achar o endereço (estável por 2 leituras seguidas) ou estourar 90s.
     let a = app.clone();
+    let fallback_url = cfg.webapp_url.clone();
     std::thread::spawn(move || {
         let mut last: Option<String> = None;
         for _ in 0..300 {
@@ -292,9 +307,27 @@ fn start_webapp(app: &AppHandle) {
             if procs.webapp_gen.load(Ordering::SeqCst) != gen {
                 return; // substituído por um reload
             }
-            let found = util::extract_ticket_url(&collected.lock().unwrap());
+            let (found, sign_in) = {
+                let text = collected.lock().unwrap();
+                match util::extract_ticket_url(&text) {
+                    Some(u) => (Some(u), false),
+                    None => match util::extract_sign_in_url(&text, &fallback_url) {
+                        Some(u) => (Some(u), true),
+                        None => (None, false),
+                    },
+                }
+            };
             if found.is_some() && found == last {
                 let url = found.unwrap();
+                if sign_in {
+                    let _ = a.emit(
+                        "log",
+                        format!(
+                            "[painel] o Webapp pede login (está aberto para a rede): abrindo {url}. \
+                             Entre com o usuário e a senha do Webapp; o login fica salvo no app.\n"
+                        ),
+                    );
+                }
                 if let Some(panel) = a.get_webview("panel") {
                     match url.parse::<tauri::Url>() {
                         Ok(u) => {
@@ -313,7 +346,11 @@ fn start_webapp(app: &AppHandle) {
         }
         let _ = a.emit(
             "log",
-            "[painel] não achei o link do painel na saída do comando.\n".to_string(),
+            format!(
+                "[painel] não achei o endereço do painel na saída do comando. Confira se o servidor \
+                 está no ar e clique em Recarregar painel (o painel fica em {}).\n",
+                cfg.webapp_url
+            ),
         );
         let _ = a.emit("panel-status", "failed");
     });
