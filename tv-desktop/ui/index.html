@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src ipc: http://ipc.localhost">
+<title>TV Desktop</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-cast" viewBox="0 0 24 24"><path d="M3 18a3 3 0 0 1 3 3M3 14a7 7 0 0 1 7 7M3 10a11 11 0 0 1 11 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5 7V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-remote" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 15h4M10 18h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h11a5 5 0 0 1 0 10h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-source" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 10l4 2-4 2z" fill="currentColor"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></symbol>
+  <symbol id="i-rew" viewBox="0 0 24 24"><path d="M11 6v12l-8-6zM21 6v12l-8-6z" fill="currentColor"/></symbol>
+  <symbol id="i-ff" viewBox="0 0 24 24"><path d="M13 6v12l8-6zM3 6v12l8-6z" fill="currentColor"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m17 9 4 6M21 9l-4 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<aside>
+  <div class="marca">
+    <img src="icone.png" alt="">
+    <div><b>TV Desktop</b><span>Samsung · DLNA</span></div>
+  </div>
+  <nav>
+    <button class="nav ativo" data-tela="espelhar"><svg><use href="#i-cast"/></svg>Espelhar</button>
+    <button class="nav" data-tela="controle"><svg><use href="#i-remote"/></svg>Controle</button>
+    <button class="nav" data-tela="automacoes"><svg><use href="#i-clock"/></svg>Automações</button>
+    <button class="nav" data-tela="opcoes"><svg><use href="#i-gear"/></svg>Opções</button>
+    <button class="nav" data-tela="registro"><svg><use href="#i-list"/></svg>Registro</button>
+  </nav>
+  <div class="tv-lateral">
+    <span class="ponto" id="latPonto"></span>
+    <div><b id="latNome">Nenhuma TV</b><span id="latStatus">—</span></div>
+  </div>
+</aside>
+
+<main>
+  <!-- ============================================================ ESPELHAR -->
+  <section id="espelhar" class="tela ativa">
+    <header>
+      <div><h1>Espelhar a tela</h1><p>Envia o monitor do PC para a TV por DLNA.</p></div>
+      <button class="botao fantasma" id="btMiracast" title="Abre o painel Transmitir do Windows (Win+K)">Baixa latência? Miracast</button>
+    </header>
+
+    <div class="grade-espelho">
+      <div class="cartao palco">
+        <div class="tela-tv" id="telaTv">
+          <img id="previa" alt="" class="oculto">
+          <div class="vazio-tv" id="vazioTv">
+            <svg><use href="#i-cast"/></svg>
+            <span id="vazioTxt">A miniatura do que vai para a TV aparece aqui</span>
+          </div>
+          <span class="selo" id="selo">PARADO</span>
+        </div>
+        <div class="acao-principal">
+          <button class="power" id="btEspelhar" title="Espelhar / parar"><svg><use href="#i-power"/></svg></button>
+          <div class="acao-txt">
+            <b id="espTitulo">Pronto para espelhar</b>
+            <span id="espSub">Escolha a TV ao lado e clique no botão.</span>
+          </div>
+        </div>
+        <div class="metricas">
+          <div><span>FPS</span><b id="mFps">—</b></div>
+          <div><span>TV</span><b id="mCli">—</b></div>
+          <div><span>Tempo</span><b id="mTempo">—</b></div>
+          <div class="largo"><span>Fluxo</span><b id="mUrl" class="url">—</b></div>
+        </div>
+        <p class="erro oculto" id="espErro"></p>
+      </div>
+
+      <div class="coluna">
+        <div class="cartao">
+          <div class="titulo-cartao">
+            <h2>TV</h2>
+            <button class="botao pequeno" id="btProcurar"><svg><use href="#i-search"/></svg><span>Procurar</span></button>
+          </div>
+          <div id="listaTvs" class="lista-tvs"></div>
+          <form class="linha-ip" id="formIp">
+            <input id="ipManual" placeholder="Não apareceu? IP da TV (ex. 192.168.0.20)" autocomplete="off">
+            <button class="botao pequeno" type="submit">Usar</button>
+          </form>
+        </div>
+
+        <div class="cartao">
+          <h2>Imagem</h2>
+          <label class="campo">Monitor<select id="sMonitor"></select></label>
+          <div class="duas">
+            <label class="campo">Resolução
+              <select id="sRes">
+                <option value="3840x2160">4K (3840×2160)</option>
+                <option value="1920x1080">Full HD (1920×1080)</option>
+                <option value="1600x900">1600×900</option>
+                <option value="1280x720">HD (1280×720)</option>
+              </select>
+            </label>
+            <label class="campo">FPS
+              <select id="sFps"><option>24</option><option>30</option><option>60</option></select>
+            </label>
+          </div>
+          <label class="campo linha"><span>Qualidade</span><em id="sMbpsTxt">8 Mbps</em>
+            <input type="range" id="sMbps" min="2" max="20" step="1">
+          </label>
+          <div class="duas alinhado">
+            <label class="chave"><input type="checkbox" id="sCursor"><i></i>Mostrar o mouse</label>
+            <button class="botao pequeno fantasma" id="btLeve" title="720p, 24 fps, 4 Mbps — para Wi-Fi fraco ou CPU fraca">Modo leve</button>
+          </div>
+          <p class="dica">Mudar durante a transmissão reinicia o envio (a TV leva alguns segundos para voltar).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ CONTROLE -->
+  <section id="controle" class="tela">
+    <header>
+      <div><h1>Controle remoto</h1><p id="ctlSub">—</p></div>
+      <button class="power pequeno" id="btEnergia" title="Ligar / desligar a TV"><svg><use href="#i-power"/></svg></button>
+    </header>
+    <p class="aviso oculto" id="ctlAviso"></p>
+
+    <div class="grade-controle">
+      <div class="cartao corpo-controle">
+        <div class="quatro">
+          <button class="tecla" data-k="KEY_SOURCE"><svg><use href="#i-source"/></svg>Fonte</button>
+          <button class="tecla" data-k="KEY_MENU"><svg><use href="#i-menu"/></svg>Menu</button>
+          <button class="tecla" data-k="KEY_HOME"><svg><use href="#i-home"/></svg>Início</button>
+          <button class="tecla" data-k="KEY_RETURN"><svg><use href="#i-back"/></svg>Voltar</button>
+        </div>
+        <div class="dpad">
+          <button class="seta cima" data-k="KEY_UP" data-repete><svg><use href="#i-chev"/></svg></button>
+          <button class="seta dir" data-k="KEY_RIGHT" data-repete><svg><use href="#i-chev"/></svg></button>
+          <button class="seta baixo" data-k="KEY_DOWN" data-repete><svg><use href="#i-chev"/></svg></button>
+          <button class="seta esq" data-k="KEY_LEFT" data-repete><svg><use href="#i-chev"/></svg></button>
+          <button class="ok" data-k="KEY_ENTER">OK</button>
+        </div>
+        <div class="quatro midia">
+          <button class="tecla" data-k="KEY_REWIND" title="Voltar"><svg><use href="#i-rew"/></svg></button>
+          <button class="tecla" data-k="KEY_PLAY" title="Play"><svg><use href="#i-play"/></svg></button>
+          <button class="tecla" data-k="KEY_PAUSE" title="Pausa"><svg><use href="#i-pause"/></svg></button>
+          <button class="tecla" data-k="KEY_FF" title="Avançar"><svg><use href="#i-ff"/></svg></button>
+        </div>
+        <div class="numeros">
+          <button class="tecla" data-k="KEY_1">1</button><button class="tecla" data-k="KEY_2">2</button><button class="tecla" data-k="KEY_3">3</button>
+          <button class="tecla" data-k="KEY_4">4</button><button class="tecla" data-k="KEY_5">5</button><button class="tecla" data-k="KEY_6">6</button>
+          <button class="tecla" data-k="KEY_7">7</button><button class="tecla" data-k="KEY_8">8</button><button class="tecla" data-k="KEY_9">9</button>
+          <button class="tecla" data-k="KEY_CHDOWN">CH −</button><button class="tecla" data-k="KEY_0">0</button><button class="tecla" data-k="KEY_CHUP">CH +</button>
+        </div>
+        <div class="cores">
+          <button class="cor vermelho" data-k="KEY_RED" title="Vermelho"></button>
+          <button class="cor verde" data-k="KEY_GREEN" title="Verde"></button>
+          <button class="cor amarelo" data-k="KEY_YELLOW" title="Amarelo"></button>
+          <button class="cor azul" data-k="KEY_CYAN" title="Azul"></button>
+        </div>
+        <p class="dica centro">Teclado: setas · Enter = OK · Backspace = voltar · H = início · + − = volume · M = mudo · Espaço = play/pausa</p>
+      </div>
+
+      <div class="coluna">
+        <div class="cartao">
+          <div class="titulo-cartao"><h2>Volume</h2><button class="botao pequeno fantasma" id="btMudo"><svg><use href="#i-mute"/></svg><span>Mudo</span></button></div>
+          <div class="volume">
+            <button class="tecla redonda" data-k="KEY_VOLDOWN">−</button>
+            <div class="vol-num"><b id="volNum">—</b><input type="range" id="volSlider" min="0" max="100"></div>
+            <button class="tecla redonda" data-k="KEY_VOLUP">+</button>
+          </div>
+        </div>
+        <div class="cartao">
+          <div class="titulo-cartao"><h2>Apps</h2><button class="botao pequeno fantasma" id="btApps" title="Atualizar lista"><svg><use href="#i-refresh"/></svg></button></div>
+          <div class="apps" id="listaApps"></div>
+        </div>
+        <div class="cartao" id="cartaoTexto">
+          <h2>Teclado</h2>
+          <form class="linha-ip" id="formTexto">
+            <input id="txtTv" placeholder="Digite para enviar à busca da TV" autocomplete="off">
+            <button class="botao pequeno" type="submit">Enviar</button>
+          </form>
+          <div class="quatro mais">
+            <button class="tecla" data-k="KEY_INFO">Info</button>
+            <button class="tecla" data-k="KEY_TOOLS">Ferram.</button>
+            <button class="tecla" data-k="KEY_GUIDE">Guia</button>
+            <button class="tecla" data-k="KEY_EXIT">Sair</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ AUTOMAÇÕES -->
+  <section id="automacoes" class="tela">
+    <header><div><h1>Automações</h1><p>Liga e desliga a TV sozinho, pelo Agendador de Tarefas do Windows.</p></div></header>
+    <div class="grade-auto">
+      <div class="cartao auto" id="autoLigar">
+        <div class="titulo-cartao"><h2>Ligar a TV</h2><label class="chave"><input type="checkbox" class="aEnabled"><i></i></label></div>
+        <div class="dias"></div>
+        <label class="campo">Horário<input type="time" class="aHora" step="300"></label>
+      </div>
+      <div class="cartao auto" id="autoDesligar">
+        <div class="titulo-cartao"><h2>Desligar a TV</h2><label class="chave"><input type="checkbox" class="aEnabled"><i></i></label></div>
+        <div class="dias"></div>
+        <label class="campo">Horário<input type="time" class="aHora" step="300"></label>
+      </div>
+    </div>
+    <div class="cartao rodape-auto">
+      <button class="botao" id="btSalvarAuto">Salvar automações</button>
+      <div><b id="autoMsg">Mudou algo? Clique em Salvar para gravar no Windows.</b><span id="autoUltima">Última execução: —</span></div>
+    </div>
+    <p class="dica">O PC precisa estar ligado e com seu usuário logado no horário. Para ligar pela rede, ative na TV: Configurações › Geral › Rede › Configurações avançadas › Ligar com dispositivo móvel.</p>
+  </section>
+
+  <!-- ============================================================ OPÇÕES -->
+  <section id="opcoes" class="tela">
+    <header><div><h1>Opções</h1><p>App, pareamento e ajustes avançados do envio.</p></div></header>
+    <div class="grade-opcoes">
+      <div class="cartao">
+        <h2>App</h2>
+        <label class="chave"><input type="checkbox" id="oAuto"><i></i>Iniciar com o Windows (na bandeja)</label>
+        <label class="chave"><input type="checkbox" id="oBandeja"><i></i>Fechar a janela deixa o app na bandeja</label>
+        <div class="linha-botoes"><button class="botao pequeno" id="btSalvarApp">Salvar</button><button class="botao pequeno fantasma" id="btDados">Abrir pasta de dados</button></div>
+        <h2 class="sep">TV</h2>
+        <dl class="info">
+          <dt>Modelo</dt><dd id="oModelo">—</dd>
+          <dt>MAC</dt><dd id="oMac">—</dd>
+          <dt>Pareado</dt><dd id="oPareado">—</dd>
+        </dl>
+        <button class="botao pequeno fantasma" id="btParear">Parear de novo</button>
+      </div>
+
+      <div class="cartao">
+        <h2>Avançado do espelhamento</h2>
+        <div class="duas">
+          <label class="campo">Entrega HTTP
+            <select id="aHttp"><option value="close">Fechar conexão (padrão)</option><option value="chunked">Chunked</option><option value="length">Tamanho fixo</option></select>
+          </label>
+          <label class="campo">Tipo (MIME)
+            <select id="aMime"><option>video/mpeg</option><option>video/mp2t</option><option>video/vnd.dlna.mpeg-tts</option></select>
+          </label>
+          <label class="campo">Áudio silencioso
+            <select id="aAudio"><option value="aac">AAC</option><option value="ac3">AC-3</option><option value="none">Sem áudio</option></select>
+          </label>
+          <label class="campo">Keyframe a cada (s)<input type="number" id="aGop" min="1" max="10"></label>
+          <label class="campo">Porta<input type="number" id="aPorta" min="1024" max="65535"></label>
+          <label class="campo">IP deste PC<input id="aHost" placeholder="automático"></label>
+          <label class="campo">Pré-carga (KB, experimental)<input type="number" id="aPre" min="0" max="8192" step="256"></label>
+        </div>
+        <label class="chave"><input type="checkbox" id="aTeste"><i></i>Enviar padrão de teste em vez da tela</label>
+        <div class="linha-botoes"><button class="botao pequeno" id="btSalvarAvancado">Salvar</button></div>
+        <p class="dica">Se a TV não tocar: troque o MIME para video/mp2t e a entrega para Chunked ou Tamanho fixo. Use o padrão de teste para separar problema de captura de problema da TV.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ REGISTRO -->
+  <section id="registro" class="tela">
+    <header><div><h1>Registro</h1><p>O que aconteceu desde que o app abriu (também salvo em registro.log).</p></div></header>
+    <div class="cartao log"><pre id="log"></pre></div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
