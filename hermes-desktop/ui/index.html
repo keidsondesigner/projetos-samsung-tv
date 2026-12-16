@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Hermes Launcher</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <nav>
+      <button class="tab active" data-tab="server">Servidor <span id="dot-server" class="dot"></span></button>
+      <button class="tab" data-tab="panel">Painel <span id="dot-panel" class="dot"></span></button>
+    </nav>
+    <div class="actions" id="actions-server">
+      <button id="btn-start">Iniciar</button>
+      <button id="btn-restart">Reiniciar</button>
+      <button id="btn-stop" class="danger">Parar</button>
+    </div>
+    <div class="actions hidden" id="actions-panel">
+      <button id="btn-reload">Recarregar painel</button>
+    </div>
+  </header>
+  <pre id="log"></pre>
+  <script src="app.js"></script>
+</body>
+</html>
